@@ -277,3 +277,208 @@ export type HeadV1AdminAnalyticsResponses = {
    */
   200: unknown;
 };
+
+export type GetV1DocumentsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * GET /v1/documents Parameter
+     */
+    limit?: number;
+    /**
+     * GET /v1/documents Parameter
+     */
+    offset?: number;
+  };
+  url: "/v1/documents";
+};
+
+export type GetV1DocumentsErrors = {
+  /**
+   * GET /v1/documents Negative response
+   */
+  400: {
+    status: "error";
+    error: {
+      message: string;
+    };
+  };
+};
+
+export type GetV1DocumentsError =
+  GetV1DocumentsErrors[keyof GetV1DocumentsErrors];
+
+export type GetV1DocumentsResponses = {
+  /**
+   * GET /v1/documents Positive response
+   */
+  200: {
+    status: "success";
+    data: {
+      items: Array<{
+        /**
+         * Document identifier
+         */
+        id: string;
+        title: string;
+        sourceName?: string | null;
+        status: "ready" | "failed";
+        pageCount: number;
+        chunkCount: number;
+        charCount: number;
+        language: string;
+        /**
+         * Indexing timestamp
+         */
+        createdAt: string;
+      }>;
+      total: number;
+      limit: number;
+      offset: number;
+    };
+  };
+};
+
+export type GetV1DocumentsResponse =
+  GetV1DocumentsResponses[keyof GetV1DocumentsResponses];
+
+export type HeadV1DocumentsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * HEAD /v1/documents Parameter
+     */
+    limit?: number;
+    /**
+     * HEAD /v1/documents Parameter
+     */
+    offset?: number;
+  };
+  url: "/v1/documents";
+};
+
+export type HeadV1DocumentsErrors = {
+  /**
+   * HEAD /v1/documents Negative response
+   */
+  400: unknown;
+};
+
+export type HeadV1DocumentsResponses = {
+  /**
+   * HEAD /v1/documents Positive response
+   */
+  200: unknown;
+};
+
+export type PostV1DocumentsSearchData = {
+  /**
+   * POST /v1/documents/search Request body
+   */
+  body: {
+    /**
+     * Indexed document to search
+     */
+    document_id: string;
+    /**
+     * Natural language question
+     */
+    query: string;
+    /**
+     * Override detected query language; enables cross-lingual translation
+     */
+    query_language?: "en-IN" | "hi-IN" | "or-IN" | "ta-IN";
+    k?: number;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/documents/search";
+};
+
+export type PostV1DocumentsSearchErrors = {
+  /**
+   * POST /v1/documents/search Negative response
+   */
+  400: {
+    status: "error";
+    error: {
+      message: string;
+    };
+  };
+};
+
+export type PostV1DocumentsSearchError =
+  PostV1DocumentsSearchErrors[keyof PostV1DocumentsSearchErrors];
+
+export type PostV1DocumentsSearchResponses = {
+  /**
+   * POST /v1/documents/search Positive response
+   */
+  200: {
+    status: "success";
+    data: {
+      document_title: string;
+      query_language: string;
+      document_language: string;
+      translated_query?: string;
+      chunks: Array<{
+        content: string;
+        /**
+         * Page number the chunk came from
+         */
+        page: number;
+        /**
+         * Cosine similarity to the query
+         */
+        score: number;
+      }>;
+    };
+  };
+};
+
+export type PostV1DocumentsSearchResponse =
+  PostV1DocumentsSearchResponses[keyof PostV1DocumentsSearchResponses];
+
+export type DeleteV1DocumentsDocumentIdData = {
+  body?: never;
+  path: {
+    /**
+     * Document to remove
+     */
+    document_id: string;
+  };
+  query?: never;
+  url: "/v1/documents/{document_id}";
+};
+
+export type DeleteV1DocumentsDocumentIdErrors = {
+  /**
+   * DELETE /v1/documents/:document_id Negative response
+   */
+  400: {
+    status: "error";
+    error: {
+      message: string;
+    };
+  };
+};
+
+export type DeleteV1DocumentsDocumentIdError =
+  DeleteV1DocumentsDocumentIdErrors[keyof DeleteV1DocumentsDocumentIdErrors];
+
+export type DeleteV1DocumentsDocumentIdResponses = {
+  /**
+   * DELETE /v1/documents/:document_id Positive response
+   */
+  200: {
+    status: "success";
+    data: {
+      success: boolean;
+    };
+  };
+};
+
+export type DeleteV1DocumentsDocumentIdResponse =
+  DeleteV1DocumentsDocumentIdResponses[keyof DeleteV1DocumentsDocumentIdResponses];

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { fromNodeHeaders } from "better-auth/node";
 import { auth } from "../auth.js";
 import { BrowserToolBridge, BrowserToolBridgeError } from "./browser-tool-bridge.js";
+import { parseSearchToolArguments } from "../domain/documents.js";
 
 export type VoiceClientMessage =
   | {
@@ -53,6 +54,7 @@ const browserToolNames = [
   "get_news_trust",
   "navigate_to_page",
   "go_back",
+  "search_document",
 ] as const;
 
 const browserToolArgumentsSchema = z.union([
@@ -87,6 +89,39 @@ export const browserToolRequestSchema = z
   }));
 
 const browserToolBridge = new BrowserToolBridge();
+
+export type VoiceSessionContext = {
+  userId: string;
+  activeDocumentId?: string;
+};
+
+const voiceSessionContexts = new Map<string, VoiceSessionContext>();
+
+export const attachVoiceSessionContext = (
+  sessionId: string,
+  context: VoiceSessionContext,
+) => {
+  voiceSessionContexts.set(sessionId, context);
+};
+
+export const detachVoiceSessionContext = (sessionId: string) => {
+  voiceSessionContexts.delete(sessionId);
+};
+
+export type SearchDocumentExecutor = (input: {
+  userId: string;
+  documentId?: string;
+  query: string;
+  k: number;
+}) => Promise<unknown>;
+
+let searchDocumentExecutor: SearchDocumentExecutor | undefined;
+
+export const setSearchDocumentExecutor = (
+  executor: SearchDocumentExecutor | undefined,
+) => {
+  searchDocumentExecutor = executor;
+};
 
 const logBrowserTool = (event: string, details: Record<string, unknown>) => {
   if (process.env.NODE_ENV !== "production") {
@@ -254,6 +289,44 @@ const hasToolAuthorization = (authorization: string | undefined, secret: string)
   return expected.length === received.length && timingSafeEqual(expected, received);
 };
 
+const executeSearchDocumentTool = async (
+  sessionId: string,
+  args: Record<string, unknown>,
+  response: {
+    status: (code: number) => { json: (body: unknown) => void };
+  },
+) => {
+  const context = voiceSessionContexts.get(sessionId);
+  if (!context) {
+    response.status(404).json({ error: "session_not_found" });
+    return;
+  }
+  if (!searchDocumentExecutor) {
+    response.status(503).json({ error: "document_search_not_configured" });
+    return;
+  }
+  const parsedArgs = parseSearchToolArguments(args);
+  if (!parsedArgs) {
+    response.status(400).json({ error: "Invalid search_document arguments" });
+    return;
+  }
+
+  try {
+    logBrowserTool("received", { tool: "search_document", query: parsedArgs.query });
+    const result = await searchDocumentExecutor({
+      userId: context.userId,
+      documentId: context.activeDocumentId,
+      query: parsedArgs.query,
+      k: parsedArgs.k,
+    });
+    logBrowserTool("completed", { tool: "search_document" });
+    response.status(200).json({ result });
+  } catch (error) {
+    logBrowserTool("failed", { tool: "search_document", error });
+    response.status(500).json({ error: "Unable to search document" });
+  }
+};
+
 export const browserToolRequestHandler: RequestHandler = async (request, response) => {
   const secret = process.env.SARVAM_TOOL_SECRET;
   if (!secret) {
@@ -289,6 +362,15 @@ export const browserToolRequestHandler: RequestHandler = async (request, respons
     action: parsed.data.arguments.action,
   });
 
+  if (parsed.data.tool_name === "search_document") {
+    await executeSearchDocumentTool(
+      parsed.data.session_id,
+      parsed.data.arguments,
+      response,
+    );
+    return;
+  }
+
   try {
     const result = await browserToolBridge.request(
       parsed.data.session_id,
@@ -315,13 +397,13 @@ export const browserToolRequestHandler: RequestHandler = async (request, respons
 
 const authenticate = async (request: IncomingMessage) => {
   const token = getSessionToken(request);
-  if (!token) return false;
+  if (!token) return undefined;
 
   const headers = fromNodeHeaders({
     ...request.headers,
     authorization: `Bearer ${token}`,
   });
-  return Boolean(await auth.api.getSession({ headers }));
+  return (await auth.api.getSession({ headers })) ?? undefined;
 };
 
 const voiceReconnectGraceMs = 30_000;
@@ -381,7 +463,8 @@ const attachSocketToResumableSession = (
 };
 
 const handleConnection = async (socket: WebSocket, request: IncomingMessage) => {
-  if (!(await authenticate(request))) {
+  const authSession = await authenticate(request);
+  if (!authSession) {
     socket.close(1008, "Authentication required");
     return;
   }
@@ -427,6 +510,14 @@ const handleConnection = async (socket: WebSocket, request: IncomingMessage) => 
         arguments: call.arguments,
       });
     });
+    attachVoiceSessionContext(browserSessionId, {
+      userId: authSession.user.id,
+      activeDocumentId:
+        typeof agentVariables.active_document_id === "string" &&
+        agentVariables.active_document_id
+          ? agentVariables.active_document_id
+          : undefined,
+    });
     agent = new ConversationAgent({
       apiKey,
       config: getVoiceConfig({ ...agentVariables, voice_session_id: browserSessionId }),
@@ -443,7 +534,10 @@ const handleConnection = async (socket: WebSocket, request: IncomingMessage) => 
       agent,
       getSocket: () => transport.socket,
       onCleanup: () => {
-        if (browserSessionId) browserToolBridge.unregister(browserSessionId);
+        if (browserSessionId) {
+          browserToolBridge.unregister(browserSessionId);
+          detachVoiceSessionContext(browserSessionId);
+        }
         const resumableSession = resumableVoiceSessions.get(resumableSessionId);
         if (resumableSession?.cleanupTimer) clearTimeout(resumableSession.cleanupTimer);
         resumableVoiceSessions.delete(resumableSessionId);
@@ -484,7 +578,10 @@ const handleConnection = async (socket: WebSocket, request: IncomingMessage) => 
       message: error instanceof Error ? error.message : String(error),
     });
     await session?.close();
-    if (!session && browserSessionId) browserToolBridge.unregister(browserSessionId);
+    if (!session && browserSessionId) {
+      browserToolBridge.unregister(browserSessionId);
+      detachVoiceSessionContext(browserSessionId);
+    }
     socket.close(1011, "Unable to start voice agent");
     return;
   }

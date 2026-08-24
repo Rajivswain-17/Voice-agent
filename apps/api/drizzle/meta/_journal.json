@@ -15,6 +15,13 @@
       "when": 1786361480065,
       "tag": "0001_majestic_jack_murdock",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1787532129089,
+      "tag": "0002_empty_johnny_storm",
+      "breakpoints": true
     }
   ]
 }

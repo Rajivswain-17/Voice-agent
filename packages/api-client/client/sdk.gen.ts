@@ -3,15 +3,24 @@
 import type { Client, Options as Options2, TDataShape } from "./client";
 import { client } from "./client.gen";
 import type {
+  DeleteV1DocumentsDocumentIdData,
+  DeleteV1DocumentsDocumentIdErrors,
+  DeleteV1DocumentsDocumentIdResponses,
   GetV1AdminAnalyticsData,
   GetV1AdminAnalyticsErrors,
   GetV1AdminAnalyticsResponses,
+  GetV1DocumentsData,
+  GetV1DocumentsErrors,
+  GetV1DocumentsResponses,
   GetV1MeData,
   GetV1MeErrors,
   GetV1MeResponses,
   HeadV1AdminAnalyticsData,
   HeadV1AdminAnalyticsErrors,
   HeadV1AdminAnalyticsResponses,
+  HeadV1DocumentsData,
+  HeadV1DocumentsErrors,
+  HeadV1DocumentsResponses,
   HeadV1MeData,
   HeadV1MeErrors,
   HeadV1MeResponses,
@@ -21,6 +30,9 @@ import type {
   PostV1AnalyticsEventsData,
   PostV1AnalyticsEventsErrors,
   PostV1AnalyticsEventsResponses,
+  PostV1DocumentsSearchData,
+  PostV1DocumentsSearchErrors,
+  PostV1DocumentsSearchResponses,
 } from "./types.gen";
 
 export type Options<
@@ -138,3 +150,68 @@ export const headV1AdminAnalytics = <ThrowOnError extends boolean = false>(
     HeadV1AdminAnalyticsErrors,
     ThrowOnError
   >({ url: "/v1/admin/analytics", ...options });
+
+/**
+ * List indexed documents
+ *
+ * Lists the documents the authenticated user has indexed, newest first.
+ */
+export const getV1Documents = <ThrowOnError extends boolean = false>(
+  options?: Options<GetV1DocumentsData, ThrowOnError>,
+) =>
+  (options?.client ?? client).get<
+    GetV1DocumentsResponses,
+    GetV1DocumentsErrors,
+    ThrowOnError
+  >({ url: "/v1/documents", ...options });
+
+/**
+ * List indexed documents
+ *
+ * Lists the documents the authenticated user has indexed, newest first.
+ */
+export const headV1Documents = <ThrowOnError extends boolean = false>(
+  options?: Options<HeadV1DocumentsData, ThrowOnError>,
+) =>
+  (options?.client ?? client).head<
+    HeadV1DocumentsResponses,
+    HeadV1DocumentsErrors,
+    ThrowOnError
+  >({ url: "/v1/documents", ...options });
+
+/**
+ * Search an indexed document
+ *
+ * Semantic search over an indexed document. Queries in Hindi/Odia/Tamil are translated to the document language before embedding.
+ */
+export const postV1DocumentsSearch = <ThrowOnError extends boolean = false>(
+  options: Options<PostV1DocumentsSearchData, ThrowOnError>,
+) =>
+  (options.client ?? client).post<
+    PostV1DocumentsSearchResponses,
+    PostV1DocumentsSearchErrors,
+    ThrowOnError
+  >({
+    url: "/v1/documents/search",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Delete an indexed document
+ *
+ * Deletes an indexed document and all of its vector chunks for the authenticated user.
+ */
+export const deleteV1DocumentsDocumentId = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<DeleteV1DocumentsDocumentIdData, ThrowOnError>,
+) =>
+  (options.client ?? client).delete<
+    DeleteV1DocumentsDocumentIdResponses,
+    DeleteV1DocumentsDocumentIdErrors,
+    ThrowOnError
+  >({ url: "/v1/documents/{document_id}", ...options });

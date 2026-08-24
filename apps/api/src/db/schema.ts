@@ -7,6 +7,7 @@ import {
   index,
   integer,
   uuid,
+  vector,
 } from "drizzle-orm/pg-core";
 import {
   createInsertSchema,
@@ -142,3 +143,54 @@ export const analyticsEvents = pgTable(
 
 export const analyticsEventSelectSchema = createSelectSchema(analyticsEvents);
 export const analyticsEventInsertSchema = createInsertSchema(analyticsEvents);
+
+export const documentStatusEnum = pgEnum("document_status", [
+  "ready",
+  "failed",
+]);
+
+export const documents = pgTable(
+  "document",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    sourceName: text("source_name"),
+    status: documentStatusEnum("status").default("ready").notNull(),
+    pageCount: integer("page_count").default(0).notNull(),
+    chunkCount: integer("chunk_count").default(0).notNull(),
+    charCount: integer("char_count").default(0).notNull(),
+    language: text("language").default("en-IN").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("document_user_id_idx").on(table.userId)],
+);
+
+export const documentSelectSchema = createSelectSchema(documents);
+export const documentInsertSchema = createInsertSchema(documents);
+
+export const documentChunks = pgTable(
+  "document_chunk",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    page: integer("page").notNull(),
+    chunkIndex: integer("chunk_index").notNull(),
+    content: text("content").notNull(),
+    embedding: vector("embedding", { dimensions: 1536 }).notNull(),
+  },
+  (table) => [
+    index("document_chunk_document_idx").on(table.documentId),
+    index("document_chunk_user_idx").on(table.userId),
+  ],
+);

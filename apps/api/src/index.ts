@@ -7,7 +7,14 @@ import { toNodeHandler } from "better-auth/node";
 import { routing } from "./routing.js";
 import { auth } from "./auth.js";
 import { mkdirSync, writeFileSync } from "fs";
-import { attachVoiceWebSocket, browserToolRequestHandler } from "./lib/voice.js";
+import {
+  attachVoiceWebSocket,
+  browserToolRequestHandler,
+  setSearchDocumentExecutor,
+} from "./lib/voice.js";
+import { documentUploadRequestHandler } from "./lib/document-upload.js";
+import { makeSearchDeps } from "./lib/document-store.js";
+import { searchDocument } from "./domain/document-search.js";
 
 const appName = process.env.APP_NAME ?? "MyApp";
 
@@ -50,6 +57,24 @@ const config = {
       express.json({ limit: "1mb", type: "*/*" }),
       browserToolRequestHandler,
     );
+    app.post(
+      "/v1/documents/index",
+      express.raw({
+        limit: "25mb",
+        type: ["application/pdf", "application/octet-stream"],
+      }),
+      documentUploadRequestHandler,
+    );
+
+    setSearchDocumentExecutor(async ({ userId, documentId, query, k }) => {
+      if (!documentId) return { status: "no_active_document" };
+      return searchDocument(makeSearchDeps(), {
+        userId,
+        documentId,
+        query,
+        k,
+      });
+    });
 
     const documentation = new Documentation({
       routing,
@@ -60,6 +85,9 @@ const config = {
       composition: "inline",
       tags: {
         users: { description: "User account management" },
+        documents: {
+          description: "Document RAG indexing and semantic search",
+        },
       },
     });
 
