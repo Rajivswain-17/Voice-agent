@@ -33,6 +33,9 @@ import type {
   PostV1DocumentsSearchData,
   PostV1DocumentsSearchErrors,
   PostV1DocumentsSearchResponses,
+  PutV1DocumentsDocumentIdActiveData,
+  PutV1DocumentsDocumentIdActiveErrors,
+  PutV1DocumentsDocumentIdActiveResponses,
 } from "./types.gen";
 
 export type Options<
@@ -215,3 +218,26 @@ export const deleteV1DocumentsDocumentId = <
     DeleteV1DocumentsDocumentIdErrors,
     ThrowOnError
   >({ url: "/v1/documents/{document_id}", ...options });
+
+/**
+ * Set the active document
+ *
+ * Marks one of the user's indexed documents as the active context that voice sessions use for deep multi-page search.
+ */
+export const putV1DocumentsDocumentIdActive = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<PutV1DocumentsDocumentIdActiveData, ThrowOnError>,
+) =>
+  (options.client ?? client).put<
+    PutV1DocumentsDocumentIdActiveResponses,
+    PutV1DocumentsDocumentIdActiveErrors,
+    ThrowOnError
+  >({
+    url: "/v1/documents/{document_id}/active",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });

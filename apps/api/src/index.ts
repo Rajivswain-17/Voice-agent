@@ -10,10 +10,14 @@ import { mkdirSync, writeFileSync } from "fs";
 import {
   attachVoiceWebSocket,
   browserToolRequestHandler,
+  setActiveDocumentProvider,
   setSearchDocumentExecutor,
 } from "./lib/voice.js";
 import { documentUploadRequestHandler } from "./lib/document-upload.js";
-import { makeSearchDeps } from "./lib/document-store.js";
+import {
+  getActiveDocumentIdForUser,
+  makeSearchDeps,
+} from "./lib/document-store.js";
 import { searchDocument } from "./domain/document-search.js";
 
 const appName = process.env.APP_NAME ?? "MyApp";
@@ -60,11 +64,13 @@ const config = {
     app.post(
       "/v1/documents/index",
       express.raw({
-        limit: "25mb",
+        limit: "5mb",
         type: ["application/pdf", "application/octet-stream"],
       }),
       documentUploadRequestHandler,
     );
+
+    setActiveDocumentProvider(getActiveDocumentIdForUser);
 
     setSearchDocumentExecutor(async ({ userId, documentId, query, k }) => {
       if (!documentId) return { status: "no_active_document" };

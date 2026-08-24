@@ -327,7 +327,15 @@ export type GetV1DocumentsResponses = {
         pageCount: number;
         chunkCount: number;
         charCount: number;
+        /**
+         * Original PDF size in bytes
+         */
+        fileSizeBytes: number;
         language: string;
+        /**
+         * Whether this document is the active context for voice Q&A
+         */
+        isActive: boolean;
         /**
          * Indexing timestamp
          */
@@ -482,3 +490,51 @@ export type DeleteV1DocumentsDocumentIdResponses = {
 
 export type DeleteV1DocumentsDocumentIdResponse =
   DeleteV1DocumentsDocumentIdResponses[keyof DeleteV1DocumentsDocumentIdResponses];
+
+export type PutV1DocumentsDocumentIdActiveData = {
+  /**
+   * PUT /v1/documents/:document_id/active Request body
+   */
+  body?: {
+    [key: string]: unknown;
+  };
+  path: {
+    /**
+     * Owned indexed document to mark as active
+     */
+    document_id: string;
+  };
+  query?: never;
+  url: "/v1/documents/{document_id}/active";
+};
+
+export type PutV1DocumentsDocumentIdActiveErrors = {
+  /**
+   * PUT /v1/documents/:document_id/active Negative response
+   */
+  400: {
+    status: "error";
+    error: {
+      message: string;
+    };
+  };
+};
+
+export type PutV1DocumentsDocumentIdActiveError =
+  PutV1DocumentsDocumentIdActiveErrors[keyof PutV1DocumentsDocumentIdActiveErrors];
+
+export type PutV1DocumentsDocumentIdActiveResponses = {
+  /**
+   * PUT /v1/documents/:document_id/active Positive response
+   */
+  200: {
+    status: "success";
+    data: {
+      success: boolean;
+      document_id: string;
+    };
+  };
+};
+
+export type PutV1DocumentsDocumentIdActiveResponse =
+  PutV1DocumentsDocumentIdActiveResponses[keyof PutV1DocumentsDocumentIdActiveResponses];

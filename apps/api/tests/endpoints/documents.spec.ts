@@ -20,6 +20,8 @@ vi.mock("../../src/lib/document-store.js", async () => {
   return {
     listDocumentsForUser: vitestVi.fn(),
     deleteDocumentForUser: vitestVi.fn(),
+    getActiveDocumentIdForUser: vitestVi.fn(),
+    activateDocumentForUser: vitestVi.fn(),
     makeSearchDeps: vitestVi.fn(() => ({
       getDocument: async () => ({
         id: "11111111-1111-4111-8111-111111111111",
@@ -34,11 +36,14 @@ vi.mock("../../src/lib/document-store.js", async () => {
   };
 });
 
-const { listDocumentsEndpoint, searchDocumentsEndpoint, deleteDocumentEndpoint } =
+const { listDocumentsEndpoint, searchDocumentsEndpoint, deleteDocumentEndpoint, activateDocumentEndpoint } =
   await import("../../src/endpoints/documents.js");
-const { listDocumentsForUser, deleteDocumentForUser } = await import(
-  "../../src/lib/document-store.js"
-);
+const {
+  listDocumentsForUser,
+  deleteDocumentForUser,
+  getActiveDocumentIdForUser,
+  activateDocumentForUser,
+} = await import("../../src/lib/document-store.js");
 
 const uuid = "11111111-1111-4111-8111-111111111111";
 
@@ -51,6 +56,9 @@ describe("documents endpoints", () => {
 
   test("listDocumentsEndpoint paginates the user's documents", async () => {
     setAuthUser({ id: "user-123" });
+    (getActiveDocumentIdForUser as ReturnType<typeof vi.fn>).mockResolvedValue(
+      uuid,
+    );
     (listDocumentsForUser as ReturnType<typeof vi.fn>).mockResolvedValue([
       {
         id: uuid,
@@ -71,6 +79,7 @@ describe("documents endpoints", () => {
         pageCount: 5,
         chunkCount: 9,
         charCount: 9_000,
+        fileSizeBytes: 1_100_000,
         language: "en-IN",
         createdAt: new Date("2026-02-01T00:00:00.000Z"),
       },
@@ -92,11 +101,46 @@ describe("documents endpoints", () => {
           expect.objectContaining({
             id: "22222222-2222-4222-8222-222222222222",
             title: "Book",
+            isActive: false,
           }),
         ],
       },
     });
     expect(listDocumentsForUser).toHaveBeenCalledWith("user-123");
+    expect(getActiveDocumentIdForUser).toHaveBeenCalledWith("user-123");
+  });
+
+  test("activateDocumentEndpoint marks an owned document active", async () => {
+    setAuthUser({ id: "user-123" });
+    (activateDocumentForUser as ReturnType<typeof vi.fn>).mockResolvedValue(
+      true,
+    );
+
+    const { responseMock } = await testEndpoint({
+      endpoint: activateDocumentEndpoint,
+      requestProps: { method: "PUT", params: { document_id: uuid } },
+    });
+
+    expect(responseMock._getStatusCode()).toBe(200);
+    expect(responseMock._getJSONData()).toEqual({
+      status: "success",
+      data: { success: true, document_id: uuid },
+    });
+    expect(activateDocumentForUser).toHaveBeenCalledWith("user-123", uuid);
+  });
+
+  test("activateDocumentEndpoint 404s for foreign documents", async () => {
+    setAuthUser({ id: "user-123" });
+    (activateDocumentForUser as ReturnType<typeof vi.fn>).mockResolvedValue(
+      false,
+    );
+
+    const { responseMock } = await testEndpoint({
+      endpoint: activateDocumentEndpoint,
+      requestProps: { method: "PUT", params: { document_id: uuid } },
+    });
+
+    expect(responseMock._getStatusCode()).toBe(404);
   });
 
   test("searchDocumentsEndpoint returns chunks with page numbers", async () => {

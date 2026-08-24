@@ -123,6 +123,18 @@ export const setSearchDocumentExecutor = (
   searchDocumentExecutor = executor;
 };
 
+export type ActiveDocumentProvider = (
+  userId: string,
+) => Promise<string | undefined>;
+
+let activeDocumentProvider: ActiveDocumentProvider | undefined;
+
+export const setActiveDocumentProvider = (
+  provider: ActiveDocumentProvider | undefined,
+) => {
+  activeDocumentProvider = provider;
+};
+
 const logBrowserTool = (event: string, details: Record<string, unknown>) => {
   if (process.env.NODE_ENV !== "production") {
     console.info(`[Browser tool] ${event}`, details);
@@ -501,6 +513,17 @@ const handleConnection = async (socket: WebSocket, request: IncomingMessage) => 
     send(socket, { type: "context_required" });
     const agentVariables = await contextPromise;
     browserSessionId = randomUUID();
+    const initActiveDocumentId =
+      typeof agentVariables.active_document_id === "string" &&
+      agentVariables.active_document_id
+        ? agentVariables.active_document_id
+        : undefined;
+    const activeDocumentId =
+      (activeDocumentProvider
+        ? await activeDocumentProvider(authSession.user.id).catch(
+            () => undefined,
+          )
+        : undefined) ?? initActiveDocumentId;
     browserToolBridge.register(browserSessionId, (call) => {
       logBrowserTool("forwarded to extension", { tool: call.name, action: call.arguments.action });
       send(transport.socket, {
@@ -512,15 +535,15 @@ const handleConnection = async (socket: WebSocket, request: IncomingMessage) => 
     });
     attachVoiceSessionContext(browserSessionId, {
       userId: authSession.user.id,
-      activeDocumentId:
-        typeof agentVariables.active_document_id === "string" &&
-        agentVariables.active_document_id
-          ? agentVariables.active_document_id
-          : undefined,
+      activeDocumentId,
     });
     agent = new ConversationAgent({
       apiKey,
-      config: getVoiceConfig({ ...agentVariables, voice_session_id: browserSessionId }),
+      config: getVoiceConfig({
+        ...agentVariables,
+        voice_session_id: browserSessionId,
+        ...(activeDocumentId ? { active_document_id: activeDocumentId } : {}),
+      }),
       platform: "node",
       audioInterface: serverAudioInterface,
       audioCallback: async (message) => send(transport.socket, message),

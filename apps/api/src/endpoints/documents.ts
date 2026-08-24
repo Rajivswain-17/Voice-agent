@@ -3,7 +3,9 @@ import { ez } from "express-zod-api";
 import createError from "http-errors";
 import { authenticatedEndpointsFactory } from "../auth.js";
 import {
+  activateDocumentForUser,
   deleteDocumentForUser,
+  getActiveDocumentIdForUser,
   listDocumentsForUser,
   makeSearchDeps,
 } from "../lib/document-store.js";
@@ -20,7 +22,11 @@ const documentSummarySchema = z.object({
   pageCount: z.number().int(),
   chunkCount: z.number().int(),
   charCount: z.number().int(),
+  fileSizeBytes: z.number().int().describe("Original PDF size in bytes"),
   language: z.string(),
+  isActive: z
+    .boolean()
+    .describe("Whether this document is the active context for voice Q&A"),
   createdAt: z.string().describe("Indexing timestamp"),
 });
 
@@ -48,13 +54,17 @@ export const listDocumentsEndpoint: ApiEndpoint =
       offset: z.number().int(),
     }),
     handler: async ({ input, ctx }) => {
-      const rows = await listDocumentsForUser(ctx.authUser.id);
+      const [rows, activeDocumentId] = await Promise.all([
+        listDocumentsForUser(ctx.authUser.id),
+        getActiveDocumentIdForUser(ctx.authUser.id),
+      ]);
       return {
         items: rows
           .slice(input.offset, input.offset + input.limit)
           .map((row) => ({
             ...row,
             sourceName: row.sourceName ?? undefined,
+            isActive: row.id === activeDocumentId,
             createdAt: row.createdAt.toISOString(),
           })),
         total: rows.length,
@@ -130,5 +140,32 @@ export const deleteDocumentEndpoint: ApiEndpoint =
       );
       if (!deleted) throw createError(404, "Document not found");
       return { success: true };
+    },
+  });
+
+export const activateDocumentEndpoint: ApiEndpoint =
+  authenticatedEndpointsFactory.build({
+    method: "put",
+    input: z.object({
+      document_id: z
+        .string()
+        .uuid()
+        .describe("Owned indexed document to mark as active"),
+    }),
+    tag: "documents",
+    description:
+      "Marks one of the user's indexed documents as the active context that voice sessions use for deep multi-page search.",
+    summary: "Set the active document",
+    output: z.object({
+      success: z.boolean(),
+      document_id: z.string().uuid(),
+    }),
+    handler: async ({ input, ctx }) => {
+      const activated = await activateDocumentForUser(
+        ctx.authUser.id,
+        input.document_id,
+      );
+      if (!activated) throw createError(404, "Document not found");
+      return { success: true, document_id: input.document_id };
     },
   });

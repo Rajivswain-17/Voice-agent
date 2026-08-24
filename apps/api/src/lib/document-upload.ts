@@ -49,9 +49,10 @@ export const createDocumentUploadRequestHandler =
       return;
     }
     if (body.length > deps.maxBytes) {
-      response
-        .status(413)
-        .json({ error: "PDF exceeds the maximum allowed size" });
+      response.status(413).json({
+        error: "file_too_large",
+        message: "File size exceeds the 5 MB limit. Please upload a smaller PDF.",
+      });
       return;
     }
 
@@ -65,6 +66,7 @@ export const createDocumentUploadRequestHandler =
         userId: session.user.id,
         pdf: new Uint8Array(body),
         title: sanitizeTitle(requestedTitle),
+        fileSizeBytes: body.length,
       });
       response.status(201).json({
         document_id: result.documentId,
@@ -108,5 +110,5 @@ export const documentUploadRequestHandler: RequestHandler =
         { store: documentStore, extractPdf: extractPdfPages, embed: embedTexts },
         input,
       ),
-    maxBytes: Number(process.env.MAX_DOCUMENT_BYTES ?? MAX_DOCUMENT_BYTES),
+    maxBytes: MAX_DOCUMENT_BYTES,
   });

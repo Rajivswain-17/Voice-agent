@@ -29,6 +29,7 @@ export type DocumentStore = {
     pageCount: number;
     chunkCount: number;
     charCount: number;
+    fileSizeBytes: number;
     language: string;
   }): Promise<{ id: string }>;
   addChunks(
@@ -54,6 +55,7 @@ export type IngestionInput = {
   pdf: Uint8Array;
   title: string;
   sourceName?: string;
+  fileSizeBytes: number;
 };
 
 type PendingChunk = {
@@ -96,6 +98,7 @@ export const ingestDocument = async (
     pageCount: pages.length,
     chunkCount: pendingChunks.length,
     charCount,
+    fileSizeBytes: input.fileSizeBytes,
     language,
   });
 

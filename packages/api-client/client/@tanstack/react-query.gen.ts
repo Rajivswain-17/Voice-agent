@@ -17,6 +17,7 @@ import {
   patchV1Me,
   postV1AnalyticsEvents,
   postV1DocumentsSearch,
+  putV1DocumentsDocumentIdActive,
 } from "../sdk.gen";
 import type {
   DeleteV1DocumentsDocumentIdData,
@@ -40,6 +41,9 @@ import type {
   PostV1DocumentsSearchData,
   PostV1DocumentsSearchError,
   PostV1DocumentsSearchResponse,
+  PutV1DocumentsDocumentIdActiveData,
+  PutV1DocumentsDocumentIdActiveError,
+  PutV1DocumentsDocumentIdActiveResponse,
 } from "../types.gen";
 
 export type QueryKey<TOptions extends Options> = [
@@ -358,6 +362,35 @@ export const deleteV1DocumentsDocumentIdMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await deleteV1DocumentsDocumentId({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Set the active document
+ *
+ * Marks one of the user's indexed documents as the active context that voice sessions use for deep multi-page search.
+ */
+export const putV1DocumentsDocumentIdActiveMutation = (
+  options?: Partial<Options<PutV1DocumentsDocumentIdActiveData>>,
+): UseMutationOptions<
+  PutV1DocumentsDocumentIdActiveResponse,
+  PutV1DocumentsDocumentIdActiveError,
+  Options<PutV1DocumentsDocumentIdActiveData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    PutV1DocumentsDocumentIdActiveResponse,
+    PutV1DocumentsDocumentIdActiveError,
+    Options<PutV1DocumentsDocumentIdActiveData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await putV1DocumentsDocumentIdActive({
         ...options,
         ...fnOptions,
         throwOnError: true,

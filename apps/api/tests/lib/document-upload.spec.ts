@@ -77,7 +77,7 @@ describe("document upload request handler", () => {
     expect(deps.ingest).not.toHaveBeenCalled();
   });
 
-  test("rejects oversized PDFs", async () => {
+  test("rejects oversized PDFs with the 5 MB message", async () => {
     const deps = { ...baseDeps(), maxBytes: 4 };
     const handler = createDocumentUploadRequestHandler(deps);
     const res = createRes();
@@ -85,6 +85,11 @@ describe("document upload request handler", () => {
     await handler(createReq(), res as never, vi.fn());
 
     expect(res.statusCode).toBe(413);
+    expect(res.body).toMatchObject({
+      error: "file_too_large",
+      message:
+        "File size exceeds the 5 MB limit. Please upload a smaller PDF.",
+    });
     expect(deps.ingest).not.toHaveBeenCalled();
   });
 
@@ -113,6 +118,7 @@ describe("document upload request handler", () => {
       userId: "user-1",
       pdf: new Uint8Array(Buffer.from("pdf-bytes")),
       title: "My Contract",
+      fileSizeBytes: 9,
     });
   });
 

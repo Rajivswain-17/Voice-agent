@@ -1,0 +1,2 @@
+ALTER TABLE "users" ADD COLUMN "active_document_id" uuid;--> statement-breakpoint
+ALTER TABLE "users" ADD CONSTRAINT "users_active_document_id_document_id_fk" FOREIGN KEY ("active_document_id") REFERENCES "public"."document"("id") ON DELETE set null ON UPDATE no action;

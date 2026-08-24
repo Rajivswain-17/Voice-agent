@@ -12,6 +12,7 @@ export {
   patchV1Me,
   postV1AnalyticsEvents,
   postV1DocumentsSearch,
+  putV1DocumentsDocumentIdActive,
 } from "./sdk.gen";
 export type {
   ClientOptions,
@@ -59,4 +60,9 @@ export type {
   PostV1DocumentsSearchErrors,
   PostV1DocumentsSearchResponse,
   PostV1DocumentsSearchResponses,
+  PutV1DocumentsDocumentIdActiveData,
+  PutV1DocumentsDocumentIdActiveError,
+  PutV1DocumentsDocumentIdActiveErrors,
+  PutV1DocumentsDocumentIdActiveResponse,
+  PutV1DocumentsDocumentIdActiveResponses,
 } from "./types.gen";

@@ -8,6 +8,7 @@ import {
   integer,
   uuid,
   vector,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import {
   createInsertSchema,
@@ -24,6 +25,10 @@ export const users = pgTable("users", {
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
   role: roleEnum("role").default("user").notNull(),
+  activeDocumentId: uuid("active_document_id").references(
+    (): AnyPgColumn => documents.id,
+    { onDelete: "set null" },
+  ),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -162,6 +167,7 @@ export const documents = pgTable(
     pageCount: integer("page_count").default(0).notNull(),
     chunkCount: integer("chunk_count").default(0).notNull(),
     charCount: integer("char_count").default(0).notNull(),
+    fileSizeBytes: integer("file_size_bytes").default(0).notNull(),
     language: text("language").default("en-IN").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()

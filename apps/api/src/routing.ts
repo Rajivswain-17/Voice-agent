@@ -5,6 +5,7 @@ import {
 } from "./endpoints/analytics.js";
 import { getMeEndpoint, updateProfileEndpoint } from "./endpoints/user.js";
 import {
+  activateDocumentEndpoint,
   deleteDocumentEndpoint,
   listDocumentsEndpoint,
   searchDocumentsEndpoint,
@@ -33,6 +34,9 @@ export const routing: Routing = {
       },
       ":document_id": {
         delete: deleteDocumentEndpoint,
+        active: {
+          put: activateDocumentEndpoint,
+        },
       },
     },
   },

@@ -1,6 +1,6 @@
 import { and, cosineDistance, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { documentChunks, documents } from "../db/schema.js";
+import { documentChunks, documents, users } from "../db/schema.js";
 import type {
   DocumentStore,
 } from "../domain/document-ingestion.js";
@@ -21,6 +21,7 @@ export const documentStore: DocumentStore = {
         pageCount: input.pageCount,
         chunkCount: input.chunkCount,
         charCount: input.charCount,
+        fileSizeBytes: input.fileSizeBytes,
         language: input.language,
       })
       .returning({ id: documents.id });
@@ -92,6 +93,7 @@ export const listDocumentsForUser = async (userId: string) =>
       pageCount: documents.pageCount,
       chunkCount: documents.chunkCount,
       charCount: documents.charCount,
+      fileSizeBytes: documents.fileSizeBytes,
       language: documents.language,
       createdAt: documents.createdAt,
     })
@@ -105,4 +107,26 @@ export const deleteDocumentForUser = async (userId: string, documentId: string) 
     .where(and(eq(documents.userId, userId), eq(documents.id, documentId)))
     .returning({ id: documents.id });
   return deleted[0];
+};
+
+export const getActiveDocumentIdForUser = async (userId: string) => {
+  const [row] = await db
+    .select({ activeDocumentId: users.activeDocumentId })
+    .from(users)
+    .where(eq(users.id, userId));
+  return row?.activeDocumentId ?? undefined;
+};
+
+export const activateDocumentForUser = async (
+  userId: string,
+  documentId: string,
+) => {
+  const document = await findDocumentForUser(userId, documentId);
+  if (!document) return false;
+
+  await db
+    .update(users)
+    .set({ activeDocumentId: documentId })
+    .where(eq(users.id, userId));
+  return true;
 };

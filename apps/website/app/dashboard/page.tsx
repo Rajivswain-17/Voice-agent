@@ -7,6 +7,7 @@ import {
   RiMicLine,
 } from "@remixicon/react"
 import { AppShell } from "@/components/app-shell"
+import { DocumentVault } from "@/components/dashboard/document-vault"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import {
@@ -48,6 +49,8 @@ export default function DashboardPage() {
             Vani is ready for the next page that makes you pause. Open the
             extension on any page, ask what is on your mind, and carry on.
           </p>
+
+          <DocumentVault />
 
           <div className="mt-8 rounded-lg border border-border bg-card p-4 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
