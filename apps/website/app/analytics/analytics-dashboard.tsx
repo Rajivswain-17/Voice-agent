@@ -103,7 +103,7 @@ function ActivityByHourChart({
     <article className="rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="font-semibold tracking-tight">When Bakbak is used</h2>
+          <h2 className="font-semibold tracking-tight">When Vani is used</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Voice conversations started by hour · {timeZone || "your local time"}
           </p>

@@ -12,7 +12,7 @@ export default defineConfig({
     startUrls: ['http://localhost:3001'],
   },
   manifest: {
-    name: 'Bakbak',
+    name: 'Vani',
     description: 'Listen to any page. Narrated with Sarvam voices.',
     // The worker reuses the web app session; the extension has no separate login.
     permissions: ['cookies', 'storage', 'tabs'],

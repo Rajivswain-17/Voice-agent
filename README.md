@@ -1,6 +1,6 @@
-# Bakbak 🎙️ — Talk to Any Webpage in Real Time
+# Vani 🎙️ — Talk to Any Webpage in Real Time
 
-> **Bakbak** is an AI-powered voice assistant browser extension and web platform that lets you **talk directly to any webpage**. Ask questions out loud, get spoken explanations or summaries, listen in Indian regional languages, and navigate the web hands-free — without switching tabs, copy-pasting, or losing your place.
+> **Vani** is an AI-powered voice assistant browser extension and web platform that lets you **talk directly to any webpage**. Ask questions out loud, get spoken explanations or summaries, listen in Indian regional languages, and navigate the web hands-free — without switching tabs, copy-pasting, or losing your place.
 
 ---
 
@@ -18,7 +18,7 @@
 ## 🏗️ Architecture & Stack
 
 ```
-bakbak-monorepo/
+vani-monorepo/
 ├── apps/
 │   ├── api/             # Express 5 REST API + WebSocket Server + Drizzle ORM
 │   ├── extension/       # WXT + React Manifest V3 Browser Extension
@@ -55,8 +55,8 @@ bakbak-monorepo/
 ### 2. Clone & Install Dependencies
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/bakbak-monorepo.git
-cd bakbak-monorepo
+git clone https://github.com/YOUR_USERNAME/vani-monorepo.git
+cd vani-monorepo
 
 bun install
 ```
@@ -79,12 +79,12 @@ docker compose up -d
 Create `apps/api/.env` with your database and Sarvam AI credentials:
 
 ```env
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/bakbak
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/vani
 BETTER_AUTH_SECRET=your_random_32_character_secret
 BETTER_AUTH_URL=http://localhost:3000
 TRUSTED_ORIGINS=http://localhost:3000,http://localhost:3001
 WEB_APP_URL=http://localhost:3001
-APP_NAME=Bakbak
+APP_NAME=Vani
 
 SARVAM_TOOL_SECRET=your_random_tool_secret
 ANALYTICS_HASH_SECRET=your_random_analytics_secret
@@ -147,11 +147,11 @@ bun run dev
 3. Click **Load unpacked** (top-left button).
 4. Select the directory:
    ```
-   path/to/bakbak-monorepo/apps/extension/.output/chrome-mv3
+   path/to/vani-monorepo/apps/extension/.output/chrome-mv3
    ```
-5. Pin the **Bakbak** extension to your toolbar.
+5. Pin the **Vani** extension to your toolbar.
 6. Open [http://localhost:3001/signup](http://localhost:3001/signup) to create your account.
-7. Open any webpage, click **Bakbak**, and start talking!
+7. Open any webpage, click **Vani**, and start talking!
 
 ---
 

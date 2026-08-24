@@ -19,7 +19,7 @@ import { QO } from "@/lib/react-query/query-options"
 const terms = [
   {
     label: "Page-aware by design",
-    detail: "You never have to retell Bakbak what you were reading.",
+    detail: "You never have to retell Vani what you were reading.",
   },
   {
     label: "Your voice starts it",
@@ -28,7 +28,7 @@ const terms = [
   {
     label: "Actions are written down",
     detail:
-      "When Bakbak scrolls, clicks, or fills a field, it records that in the transcript.",
+      "When Vani scrolls, clicks, or fills a field, it records that in the transcript.",
   },
 ]
 
@@ -45,7 +45,7 @@ export default function DashboardPage() {
             Welcome{user?.name ? `, ${user.name.split(" ")[0]}` : ""}.
           </h1>
           <p className="mt-4 max-w-[64ch] text-base/7 text-pretty text-muted-foreground">
-            Bakbak is ready for the next page that makes you pause. Open the
+            Vani is ready for the next page that makes you pause. Open the
             extension on any page, ask what is on your mind, and carry on.
           </p>
 
@@ -56,7 +56,7 @@ export default function DashboardPage() {
                   Get the browser extension
                 </h2>
                 <p className="mt-1.5 max-w-[54ch] text-sm/6 text-pretty text-muted-foreground">
-                  Bakbak lives inside the page you are reading. Install it once
+                  Vani lives inside the page you are reading. Install it once
                   and it is ready on every tab.
                 </p>
               </div>
@@ -87,7 +87,7 @@ export default function DashboardPage() {
           <div className="mt-8 flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
             <RiMicLine className="size-4 shrink-0 text-muted-foreground" />
             <p className="flex-1 text-sm">
-              Start from the Bakbak button in your browser toolbar.
+              Start from the Vani button in your browser toolbar.
             </p>
           </div>
 

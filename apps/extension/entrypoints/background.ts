@@ -49,12 +49,12 @@ async function callApi(request: Extract<Request, { type: 'api' }>): Promise<ApiR
   };
 }
 
-const ANALYTICS_INSTALLATION_KEY = 'bakbak:analytics-installation';
-const ANALYTICS_QUEUE_KEY = 'bakbak:analytics-queue';
+const ANALYTICS_INSTALLATION_KEY = 'vani:analytics-installation';
+const ANALYTICS_QUEUE_KEY = 'vani:analytics-queue';
 const MAX_ANALYTICS_QUEUE_SIZE = 500;
 const ANALYTICS_BATCH_SIZE = 25;
 const OFFSCREEN_DOCUMENT = 'offscreen.html';
-const VOICE_SESSION_KEY_PREFIX = 'bakbak:voice-navigation:';
+const VOICE_SESSION_KEY_PREFIX = 'vani:voice-navigation:';
 const VOICE_SESSION_TTL_MS = 25_000;
 
 let creatingOffscreen: Promise<void> | undefined;
@@ -127,7 +127,7 @@ const ensureOffscreenDocument = async () => {
     creatingOffscreen = browser.offscreen.createDocument({
       url: OFFSCREEN_DOCUMENT,
       reasons: ['USER_MEDIA'],
-      justification: 'Capture microphone audio for an active Bakbak voice session.',
+      justification: 'Capture microphone audio for an active Vani voice session.',
     });
   }
   try {
@@ -138,7 +138,7 @@ const ensureOffscreenDocument = async () => {
 };
 
 const sendToOffscreen = (request: Extract<Request, { type: 'microphone-start' | 'microphone-stop' }>) =>
-  browser.runtime.sendMessage({ ...request, target: 'bakbak-offscreen' });
+  browser.runtime.sendMessage({ ...request, target: 'vani-offscreen' });
 
 const closeOffscreenDocument = async () => {
   const url = browser.runtime.getURL(OFFSCREEN_DOCUMENT);
@@ -149,8 +149,8 @@ const closeOffscreenDocument = async () => {
   if (contexts.length > 0) await browser.offscreen.closeDocument();
 };
 
-const isOffscreenCommand = (request: unknown): request is { target: 'bakbak-offscreen' } =>
-  Boolean(request && typeof request === 'object' && (request as { target?: unknown }).target === 'bakbak-offscreen');
+const isOffscreenCommand = (request: unknown): request is { target: 'vani-offscreen' } =>
+  Boolean(request && typeof request === 'object' && (request as { target?: unknown }).target === 'vani-offscreen');
 
 async function handle(request: Request, sender: { tab?: { id?: number }; url?: string }) {
   switch (request.type) {
@@ -227,7 +227,7 @@ async function handle(request: Request, sender: { tab?: { id?: number }; url?: s
 
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener(
-    (request: Request | { target: 'bakbak-offscreen' }, sender, sendResponse: (r: Response<unknown>) => void) => {
+    (request: Request | { target: 'vani-offscreen' }, sender, sendResponse: (r: Response<unknown>) => void) => {
       if (isOffscreenCommand(request)) return;
       handle(request, sender)
         .then((data) => sendResponse({ ok: true, data }))

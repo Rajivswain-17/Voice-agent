@@ -16,7 +16,7 @@ const trustedOrigins = (
   .filter(Boolean);
 
 export const auth = betterAuth({
-  appName: process.env.APP_NAME ?? "Bakbak",
+  appName: process.env.APP_NAME ?? "Vani",
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
   trustedOrigins,
   advanced: {

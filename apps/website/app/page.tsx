@@ -16,7 +16,7 @@ import {
 } from "@/lib/extension"
 
 export const metadata: Metadata = {
-  title: "Bakbak · Talk to the web",
+  title: "Vani · Talk to the web",
   description:
     "A voice companion that helps you understand any page without leaving it.",
 }
@@ -25,7 +25,7 @@ const moments = [
   {
     label: "It already knows the page",
     detail:
-      "Bakbak reads what you are reading, so you never have to describe the context before you ask.",
+      "Vani reads what you are reading, so you never have to describe the context before you ask.",
   },
   {
     label: "Ask in your own words",
@@ -35,7 +35,7 @@ const moments = [
   {
     label: "It can act, and it says so",
     detail:
-      "Bakbak can scroll, follow a link, or fill a field. Every action it takes is written down as it happens.",
+      "Vani can scroll, follow a link, or fill a field. Every action it takes is written down as it happens.",
   },
 ]
 
@@ -71,7 +71,7 @@ function PanelPreview() {
         </li>
         <li>
           <p className="font-mono text-[0.6875rem] text-muted-foreground">
-            Bakbak
+            Vani
           </p>
           <p className="text-sm">
             Trees trade sugar and warning signals through fungal threads. The
@@ -115,7 +115,7 @@ export default function LandingPage() {
               <span className="text-muted-foreground">Talk back.</span>
             </h1>
             <p className="mt-6 max-w-[60ch] text-base/7 text-pretty text-muted-foreground sm:text-lg/8">
-              Bakbak is a voice companion that understands the page in front of
+              Vani is a voice companion that understands the page in front of
               you, so a question, a thought, or a useful detail is always within
               reach.
             </p>
@@ -189,7 +189,7 @@ export default function LandingPage() {
               Stay with the thought, not the tab.
             </h2>
             <p className="mt-4 max-w-[56ch] text-base/7 text-pretty opacity-70">
-              Sign in to start using Bakbak with the browser extension.
+              Sign in to start using Vani with the browser extension.
             </p>
           </div>
           <Button
@@ -199,7 +199,7 @@ export default function LandingPage() {
             className="w-fit shrink-0"
           >
             <Link href="/login">
-              Try Bakbak
+              Try Vani
               <RiMicLine />
             </Link>
           </Button>
@@ -209,7 +209,7 @@ export default function LandingPage() {
       <footer className="border-t border-border px-5 py-8 sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <Link href="/" className="w-fit font-medium text-foreground">
-            Bakbak
+            Vani
           </Link>
           <p>Talk to the web, without leaving it.</p>
         </div>

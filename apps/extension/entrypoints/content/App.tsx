@@ -35,8 +35,8 @@ type Entry = { id: number; kind: "user" | "agent" | "action"; text: string };
 
 const CLOSE_MS = 150;
 const METER_BARS = 5;
-const TUCK_KEY = "bakbak:tucked";
-const READING_MODE_KEY = "bakbak:reading-mode";
+const TUCK_KEY = "vani:tucked";
+const READING_MODE_KEY = "vani:reading-mode";
 const microphonePolicyMessage = "This page blocks microphone access. This isn’t a Chrome permission setting.";
 
 type FeaturePolicy = {
@@ -497,7 +497,7 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
             className="nub"
             type="button"
             onClick={() => tuck(false)}
-            aria-label={isLive ? "Show Bakbak, session live" : isReconnecting ? "Show Bakbak, reconnecting" : isPaused ? "Show Bakbak, conversation paused" : "Show Bakbak"}
+            aria-label={isLive ? "Show Vani, session live" : isReconnecting ? "Show Vani, reconnecting" : isPaused ? "Show Vani, conversation paused" : "Show Vani"}
           >
             {isLive ? <span className="nub-dot" aria-hidden="true" /> : null}
           </button>
@@ -512,7 +512,7 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
             className="button-tuck"
             type="button"
             onClick={() => tuck(true)}
-            aria-label="Hide Bakbak"
+            aria-label="Hide Vani"
           >
             <ChevronRightIcon className="icon" aria-hidden="true" />
           </button>
@@ -521,13 +521,13 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
               className={`launcher t-tt-trigger ${isLive ? "launcher-live" : ""}`}
               type="button"
               onClick={() => setIsOpen(true)}
-              aria-label={isLive ? "Open Bakbak, session live" : isReconnecting ? "Open Bakbak, reconnecting" : isPaused ? "Open Bakbak, conversation paused" : "Open Bakbak"}
+              aria-label={isLive ? "Open Vani, session live" : isReconnecting ? "Open Vani, reconnecting" : isPaused ? "Open Vani, conversation paused" : "Open Vani"}
             >
               <MicrophoneIcon className="icon" aria-hidden="true" />
               {isLive ? <LiveRing subscribe={subscribeToLevel} /> : null}
             </button>
             <span className="t-tt" role="tooltip">
-              {isLive ? `Bakbak · ${formatDuration(seconds)}` : isReconnecting ? "Bakbak · reconnecting" : isPaused ? "Bakbak · paused" : "Bakbak"}
+              {isLive ? `Vani · ${formatDuration(seconds)}` : isReconnecting ? "Vani · reconnecting" : isPaused ? "Vani · paused" : "Vani"}
             </span>
           </span>
         </div>
@@ -542,7 +542,7 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
         tabIndex={-1}
         data-origin="bottom-right"
         className={`panel t-dropdown ${readingMode ? "panel-reading-mode" : ""} ${isClosing ? "is-closing" : isRevealed ? "is-open" : ""}`}
-        aria-label={`Bakbak voice assistant. Press ${shortcutAriaLabel} to open this panel.`}
+        aria-label={`Vani voice assistant. Press ${shortcutAriaLabel} to open this panel.`}
         onKeyDown={(event) => event.key === "Escape" && close()}
       >
         <header className="panel-header">
@@ -574,7 +574,7 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
             className="button-ghost"
             type="button"
             onClick={close}
-            aria-label={isLive ? "Minimise, keep conversation running" : isReconnecting ? "Minimise, keep reconnecting" : isPaused ? "Minimise, keep conversation paused" : "Close Bakbak"}
+            aria-label={isLive ? "Minimise, keep conversation running" : isReconnecting ? "Minimise, keep reconnecting" : isPaused ? "Minimise, keep conversation paused" : "Close Vani"}
           >
             {hasConversation ? (
               <MinusIcon className="icon" aria-hidden="true" />
@@ -630,7 +630,7 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
 
         {entries.length === 0 ? (
           <div className="empty">
-            <p>Ask about this page, or have Bakbak find and click through it. Press {shortcutLabel} any time to open Bakbak.</p>
+            <p>Ask about this page, or have Vani find and click through it. Press {shortcutLabel} any time to open Vani.</p>
           </div>
         ) : (
           <ol className="log" ref={logRef} role="list" aria-label="Conversation transcript" aria-live="polite" aria-relevant="additions text">
@@ -638,7 +638,7 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
               <li key={entry.id} className={`entry entry-${entry.kind}`}>
                 {entry.kind === "action" ? null : (
                   <span className="who">
-                    {entry.kind === "user" ? "You" : "Bakbak"}
+                    {entry.kind === "user" ? "You" : "Vani"}
                   </span>
                 )}
                 <p>{entry.text}</p>

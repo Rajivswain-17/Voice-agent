@@ -1,18 +1,18 @@
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: bakbak-postgres
+    container_name: vani-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: bakbak
+      POSTGRES_DB: vani
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d bakbak"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d vani"]
       interval: 5s
       timeout: 5s
       retries: 5

@@ -11,10 +11,10 @@ export async function SiteHeader() {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
         <Link
           href="/"
-          aria-label="Bakbak home"
+          aria-label="Vani home"
           className="text-base font-semibold tracking-tight"
         >
-          Bakbak
+          Vani
         </Link>
 
         <div className="flex items-center gap-4">
@@ -39,7 +39,7 @@ export async function SiteHeader() {
           </nav>
           <Button asChild>
             <Link href={isSignedIn ? "/dashboard" : "/login"}>
-              {isSignedIn ? "Dashboard" : "Try Bakbak"}
+              {isSignedIn ? "Dashboard" : "Try Vani"}
             </Link>
           </Button>
         </div>

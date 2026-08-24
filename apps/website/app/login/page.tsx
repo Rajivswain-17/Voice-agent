@@ -16,10 +16,10 @@ function Brand() {
   return (
     <Link
       href="/"
-      aria-label="Bakbak home"
+      aria-label="Vani home"
       className="w-fit text-base font-semibold tracking-tight"
     >
-      Bakbak
+      Vani
     </Link>
   )
 }
@@ -77,7 +77,7 @@ function LoginContent() {
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <Brand />
           <p className="text-sm text-muted-foreground">
-            {isSignUp ? "Already a member?" : "New to Bakbak?"}{" "}
+            {isSignUp ? "Already a member?" : "New to Vani?"}{" "}
             <button
               type="button"
               className="font-medium text-foreground underline-offset-4 hover:underline"
@@ -95,7 +95,7 @@ function LoginContent() {
             Take the web at your own pace.
           </h1>
           <p className="mt-5 max-w-[56ch] text-base/7 text-pretty text-muted-foreground">
-            Bakbak meets you on the page you are already reading. You decide
+            Vani meets you on the page you are already reading. You decide
             when the conversation begins.
           </p>
           <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
@@ -118,7 +118,7 @@ function LoginContent() {
               <p className="mt-2 text-sm/6 text-muted-foreground">
                 {isSignUp
                   ? "Create your account to start talking through the web."
-                  : "Sign in to return to your Bakbak space."}
+                  : "Sign in to return to your Vani space."}
               </p>
             </div>
 
@@ -179,7 +179,7 @@ function LoginContent() {
             </form>
           </div>
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            {isSignUp ? "Already have an account?" : "New to Bakbak?"}{" "}
+            {isSignUp ? "Already have an account?" : "New to Vani?"}{" "}
             <button
               type="button"
               className="font-medium text-foreground underline-offset-4 hover:underline"

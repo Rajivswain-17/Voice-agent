@@ -3,8 +3,8 @@ import { SiteHeader } from "@/components/site-header"
 import AnalyticsDashboard from "./analytics-dashboard"
 
 export const metadata: Metadata = {
-  title: "Analytics · Bakbak",
-  description: "Aggregate Bakbak extension activity analytics.",
+  title: "Analytics · Vani",
+  description: "Aggregate Vani extension activity analytics.",
 }
 
 export default function AnalyticsPage() {

@@ -6,11 +6,11 @@ describe("browserToolRequestSchema", () => {
     const request = browserToolRequestSchema.parse({
       session_id: "11111111-1111-4111-8111-111111111111",
       tool_name: "focus_elements",
-      element_ids: "bakbak-section-1,bakbak-section-2",
+      element_ids: "vani-section-1,vani-section-2",
     });
 
     expect(request.arguments).toEqual({
-      element_ids: "bakbak-section-1,bakbak-section-2",
+      element_ids: "vani-section-1,vani-section-2",
     });
   });
 

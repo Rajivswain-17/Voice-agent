@@ -117,7 +117,7 @@ describe("voice session lifecycle", () => {
       type: "tool_result",
       request_id: "request-1",
       name: "get_page_context",
-      result: { title: "Bakbak" },
+      result: { title: "Vani" },
     });
     await session.handleMessage({ type: "stop" });
     await session.handleMessage({

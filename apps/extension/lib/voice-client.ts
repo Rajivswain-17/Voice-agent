@@ -53,8 +53,8 @@ export type NewsTrustView = {
   hasStructuredData: boolean;
 };
 
-export const translationEvent = 'bakbak:translation';
-export const newsTrustEvent = 'bakbak:news-trust';
+export const translationEvent = 'vani:translation';
+export const newsTrustEvent = 'vani:news-trust';
 
 const interactiveSelector = [
   'a[href]',
@@ -87,8 +87,8 @@ const sensitiveHostnamePattern = /(^|\.)(axisbank|bankofbaroda|canarabank|cred|f
 const identityHostnamePattern = /(^|\.)(digilocker|incometax|uidai)\.gov\.in$/i;
 const sensitiveFieldPattern = /\b(?:aadhaar|aadhar|account[\s_-]*number|card[\s_-]*number|cvv|debit[\s_-]*card|credit[\s_-]*card|ifsc|net[\s_-]*banking|one[\s_-]*time[\s_-]*password|otp|pan[\s_-]*number|password|pin|upi[\s_-]*pin)\b/i;
 const sensitiveAutocompleteValues = new Set(['cc-number', 'cc-csc', 'cc-exp', 'cc-exp-month', 'cc-exp-year', 'one-time-code']);
-const safeModeMessage = "Sensitive page detected. Bakbak is in read-only mode and does not share page text or perform browser actions here.";
-const sensitiveFieldMessage = 'Bakbak does not enter or interact with passwords, OTPs, card details, PINs, or identity numbers.';
+const safeModeMessage = "Sensitive page detected. Vani is in read-only mode and does not share page text or perform browser actions here.";
+const sensitiveFieldMessage = 'Vani does not enter or interact with passwords, OTPs, card details, PINs, or identity numbers.';
 
 const highlightedElements = new Map<HTMLElement, Record<string, { value: string; priority: string }>>();
 let clearHighlightTimer: ReturnType<typeof setTimeout> | undefined;
@@ -140,8 +140,8 @@ const getInteractiveElements = () =>
     .filter(isVisible)
     .slice(0, 150)
     .map((element, index) => {
-      const id = `bakbak-${index + 1}`;
-      element.setAttribute('data-bakbak-id', id);
+      const id = `vani-${index + 1}`;
+      element.setAttribute('data-vani-id', id);
       return {
         id,
         role: element.getAttribute('role') ?? element.tagName.toLowerCase(),
@@ -157,9 +157,9 @@ const getPageSections = () =>
     .filter((element, index, elements) => elements.indexOf(element) === index)
     .slice(0, 120)
     .map((element, index) => {
-      const id = element.getAttribute('data-bakbak-id') ?? `bakbak-section-${index + 1}`;
+      const id = element.getAttribute('data-vani-id') ?? `vani-section-${index + 1}`;
       const text = element.textContent?.trim().replace(/\s+/g, ' ') ?? '';
-      element.setAttribute('data-bakbak-id', id);
+      element.setAttribute('data-vani-id', id);
       return {
         id,
         tag: element.tagName.toLowerCase(),
@@ -273,7 +273,7 @@ export type VoiceClientCallbacks = {
 
 const findElement = (elementId: unknown) =>
   typeof elementId === 'string'
-    ? document.querySelector(`[data-bakbak-id="${CSS.escape(elementId)}"]`)
+    ? document.querySelector(`[data-vani-id="${CSS.escape(elementId)}"]`)
     : null;
 
 const getElementIds = (value: unknown) => {
@@ -334,7 +334,7 @@ const focusElements = (elementIds: unknown) => {
   elements[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (clearHighlightTimer) clearTimeout(clearHighlightTimer);
   clearHighlightTimer = setTimeout(clearHighlights, 10000);
-  return { ok: true, element_ids: elements.map((element) => element.getAttribute('data-bakbak-id')) };
+  return { ok: true, element_ids: elements.map((element) => element.getAttribute('data-vani-id')) };
 };
 
 const describeTarget = (elementId: unknown) => {
@@ -413,7 +413,7 @@ export async function executeWebsiteTool(
       if (action === 'click') {
         if (safety.isSensitive) return { error: safeModeMessage };
         const elementId = typeof args.element_id === 'string' ? args.element_id : '';
-        const element = document.querySelector(`[data-bakbak-id="${CSS.escape(elementId)}"]`);
+        const element = document.querySelector(`[data-vani-id="${CSS.escape(elementId)}"]`);
         if (!(element instanceof HTMLElement)) {
           return { error: 'Element not found. Ask the user to restate the target.' };
         }
@@ -449,7 +449,7 @@ export async function executeWebsiteTool(
     case 'click_element': {
       if (safety.isSensitive) return { error: safeModeMessage };
       const elementId = typeof args.element_id === 'string' ? args.element_id : '';
-      const element = document.querySelector(`[data-bakbak-id="${CSS.escape(elementId)}"]`);
+      const element = document.querySelector(`[data-vani-id="${CSS.escape(elementId)}"]`);
       if (!(element instanceof HTMLElement)) return { error: 'Element not found. Refresh the accessibility tree.' };
       if (isSensitiveFormControl(element)) return { error: sensitiveFieldMessage };
       if (element.matches('button[type="submit"], input[type="submit"]')) {
@@ -469,7 +469,7 @@ export async function executeWebsiteTool(
       if (safety.isSensitive) return { error: safeModeMessage };
       const elementId = typeof args.element_id === 'string' ? args.element_id : '';
       const value = typeof args.value === 'string' ? args.value : '';
-      const element = document.querySelector(`[data-bakbak-id="${CSS.escape(elementId)}"]`);
+      const element = document.querySelector(`[data-vani-id="${CSS.escape(elementId)}"]`);
       if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) {
         return { error: 'Element is not a text input. Refresh the accessibility tree.' };
       }

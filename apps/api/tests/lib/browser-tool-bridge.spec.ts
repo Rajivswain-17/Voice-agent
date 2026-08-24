@@ -23,10 +23,10 @@ describe("BrowserToolBridge", () => {
         "44444444-4444-4444-8444-444444444444",
         call.requestId,
         "get_page_context",
-        { title: "Bakbak" },
+        { title: "Vani" },
       ),
     ).toBe(true);
-    await expect(resultPromise).resolves.toEqual({ title: "Bakbak" });
+    await expect(resultPromise).resolves.toEqual({ title: "Vani" });
   });
 
   test("rejects a request for a closed session", async () => {

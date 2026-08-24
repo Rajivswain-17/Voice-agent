@@ -14,7 +14,7 @@ export default defineContentScript({
       analyticsTracker = startPageAnalyticsTracking();
     });
     const ui = await createShadowRootUi(ctx, {
-      name: 'bakbak-ui',
+      name: 'vani-ui',
       position: 'inline',
       anchor: 'body',
       isolateEvents: true,

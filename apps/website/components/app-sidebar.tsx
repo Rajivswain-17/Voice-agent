@@ -71,10 +71,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <div className="px-2 py-1.5">
           <Link
             href="/dashboard"
-            aria-label="Bakbak home"
+            aria-label="Vani home"
             className="rounded-lg px-2 py-1.5 text-base font-semibold tracking-tight text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
-            Bakbak
+            Vani
           </Link>
         </div>
       </SidebarHeader>
