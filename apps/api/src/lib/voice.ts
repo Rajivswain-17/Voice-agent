@@ -55,6 +55,9 @@ const browserToolNames = [
   "navigate_to_page",
   "go_back",
   "search_document",
+  "highlight_sentences",
+  "clear_highlights",
+  "scroll_to_highlight",
 ] as const;
 
 const browserToolArgumentsSchema = z.union([
@@ -474,12 +477,20 @@ const attachSocketToResumableSession = (
   send(socket, { type: "ready", session_id: resumableSession.id });
 };
 
+const debugVoice = (event: string, details?: Record<string, unknown>) => {
+  if (process.env.NODE_ENV !== "production") {
+    console.info(`[voice] ${event}`, details ?? {});
+  }
+};
+
 const handleConnection = async (socket: WebSocket, request: IncomingMessage) => {
   const authSession = await authenticate(request);
   if (!authSession) {
+    debugVoice("auth failed");
     socket.close(1008, "Authentication required");
     return;
   }
+  debugVoice("connection open", { userId: authSession.user.id });
 
   const resumeSessionId = new URL(request.url ?? "/ws/voice", "http://localhost")
     .searchParams.get("resume_session_id");
@@ -512,6 +523,7 @@ const handleConnection = async (socket: WebSocket, request: IncomingMessage) => 
     const contextPromise = waitForContext(socket);
     send(socket, { type: "context_required" });
     const agentVariables = await contextPromise;
+    debugVoice("context received", { keys: Object.keys(agentVariables) });
     browserSessionId = randomUUID();
     const initActiveDocumentId =
       typeof agentVariables.active_document_id === "string" &&
@@ -583,10 +595,12 @@ const handleConnection = async (socket: WebSocket, request: IncomingMessage) => 
 
     await agent.start();
     if (!(await agent.waitForConnect(10))) {
+      debugVoice("agent connect timed out");
       send(socket, { type: "error", message: "Voice agent connection timed out" });
       await session.close();
       return;
     }
+    debugVoice("agent connected, sending ready");
     if (!session) throw new Error("Voice session could not be created");
     const resumableSession: ResumableVoiceSession = {
       id: resumableSessionId,
@@ -596,6 +610,9 @@ const handleConnection = async (socket: WebSocket, request: IncomingMessage) => 
     resumableVoiceSessions.set(resumableSession.id, resumableSession);
     attachSocketToResumableSession(resumableSession, socket);
   } catch (error) {
+    debugVoice("connection failed", {
+      reason: error instanceof Error ? error.message : String(error),
+    });
     send(socket, {
       type: "error",
       message: error instanceof Error ? error.message : String(error),

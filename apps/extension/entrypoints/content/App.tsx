@@ -29,6 +29,12 @@ import {
   type TranslationView,
   VoiceClient,
 } from "@/lib/voice-client";
+import {
+  HIGHLIGHT_EVENT,
+  autoHighlightForQuery,
+  clearAllHighlights,
+  type HighlightItem,
+} from "@/lib/highlighter";
 
 type VoiceState = "idle" | "connecting" | "connected" | "reconnecting" | "paused";
 type Entry = { id: number; kind: "user" | "agent" | "action"; text: string };
@@ -190,6 +196,10 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
   const [websiteSafety, setWebsiteSafety] = useState(getWebsiteSafety);
   const [translation, setTranslation] = useState<TranslationView | null>(null);
   const [newsTrust, setNewsTrust] = useState<NewsTrustView | null>(null);
+  const [mode, setMode] = useState<"listen" | "highlight">("listen");
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const [highlights, setHighlights] = useState<HighlightItem[]>([]);
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
   const [entries, setEntries] = useState<Entry[]>([]);
   const [seconds, setSeconds] = useState(0);
@@ -202,6 +212,10 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
   const inactivityLanguage = useRef<InactivityLanguage>(languageFromBrowser());
   const voiceStartTracked = useRef(false);
   const wasReconnecting = useRef(false);
+  const lastHighlightToolAt = useRef(0);
+  const highlightFallbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   const levelListener = useRef<((level: number) => void) | undefined>(
     undefined,
   );
@@ -251,9 +265,18 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
       setWebsiteSafety(getWebsiteSafety());
       setTranslation(null);
       setNewsTrust(null);
+      if (highlightFallbackTimer.current) {
+        clearTimeout(highlightFallbackTimer.current);
+        highlightFallbackTimer.current = undefined;
+      }
+      clearAllHighlights();
+      setHighlights([]);
       const client = voiceRef.current;
       if (client) {
-        setTimeout(() => client.updateContext(getWebsiteContext()), 0);
+        setTimeout(
+          () => client.updateContext({ ...getWebsiteContext(), mode: modeRef.current }),
+          0,
+        );
         return;
       }
       setEntries([]);
@@ -263,7 +286,20 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
     });
   }, [ctx]);
 
-  useEffect(() => () => voiceRef.current?.end(), []);
+  useEffect(
+    () => () => {
+      voiceRef.current?.end();
+      if (highlightFallbackTimer.current) {
+        clearTimeout(highlightFallbackTimer.current);
+      }
+      clearAllHighlights();
+    },
+    [],
+  );
+
+  useEffect(() => {
+    voiceRef.current?.updateContext({ ...getWebsiteContext(), mode });
+  }, [mode]);
 
   useEffect(() => {
     const showTranslation = (event: Event) => {
@@ -283,6 +319,16 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
     };
     window.addEventListener(newsTrustEvent, showNewsTrust);
     return () => window.removeEventListener(newsTrustEvent, showNewsTrust);
+  }, []);
+
+  useEffect(() => {
+    const showHighlights = (event: Event) => {
+      const detail = (event as CustomEvent<HighlightItem[]>).detail;
+      if (!Array.isArray(detail)) return;
+      setHighlights(detail);
+    };
+    window.addEventListener(HIGHLIGHT_EVENT, showHighlights);
+    return () => window.removeEventListener(HIGHLIGHT_EVENT, showHighlights);
   }, []);
 
   useEffect(() => {
@@ -414,6 +460,13 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
           (message.type === "server.event.tool_call" || message.type === "browser_tool_call") &&
           toolName
         ) {
+          if (toolName === "highlight_sentences") {
+            lastHighlightToolAt.current = Date.now();
+            if (highlightFallbackTimer.current) {
+              clearTimeout(highlightFallbackTimer.current);
+              highlightFallbackTimer.current = undefined;
+            }
+          }
           const args = message.arguments ?? message.parameters;
           const action = describeWebsiteTool(toolName, args);
           if (action) append("action", action);
@@ -448,6 +501,37 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
             );
         }
         if (text) append(message.role === "user" ? "user" : "agent", text);
+        const isToolCallMessage =
+          (message.type === "server.event.tool_call" ||
+            message.type === "browser_tool_call") &&
+          Boolean(toolName);
+        if (
+          !isToolCallMessage &&
+          modeRef.current === "highlight" &&
+          text &&
+          text.trim().length > 10
+        ) {
+          const isUserQuery = message.role === "user";
+          const isAgentAnswer =
+            message.role !== "user" && text.trim().length > 20;
+          if (isUserQuery || isAgentAnswer) {
+            if (highlightFallbackTimer.current) {
+              clearTimeout(highlightFallbackTimer.current);
+            }
+            const queryText = text;
+            highlightFallbackTimer.current = setTimeout(() => {
+              highlightFallbackTimer.current = undefined;
+              if (modeRef.current !== "highlight") return;
+              if (Date.now() - lastHighlightToolAt.current < 8000) return;
+              if (getWebsiteSafety().isSensitive) return;
+              try {
+                autoHighlightForQuery(queryText);
+              } catch {
+                return;
+              }
+            }, 900);
+          }
+        }
         if (message.type === "error") {
           setError(message.message ?? "The conversation could not start.");
         }
@@ -456,7 +540,7 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
     });
     voiceRef.current = client;
     try {
-      await client.start(getWebsiteContext(), resumeSessionId);
+      await client.start({ ...getWebsiteContext(), mode }, resumeSessionId);
     } catch (cause) {
       client.end();
       voiceRef.current = undefined;
@@ -465,7 +549,7 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
         ? microphonePolicyMessage
         : cause instanceof Error ? cause.message : String(cause));
     }
-  }, [append, voiceState]);
+  }, [append, voiceState, mode]);
   startRef.current = start;
 
   useEffect(() => {
@@ -592,6 +676,27 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
           {websiteSafety.isSensitive ? <span className="scope-safe">Read-only</span> : null}
         </div>
 
+        <div className="mode-switch" role="tablist" aria-label="Vani mode">
+          <button
+            className={`mode-btn ${mode === "listen" ? "is-active" : ""}`}
+            type="button"
+            role="tab"
+            aria-selected={mode === "listen"}
+            onClick={() => setMode("listen")}
+          >
+            <span aria-hidden="true">🎧</span> Listen
+          </button>
+          <button
+            className={`mode-btn ${mode === "highlight" ? "is-active" : ""}`}
+            type="button"
+            role="tab"
+            aria-selected={mode === "highlight"}
+            onClick={() => setMode("highlight")}
+          >
+            <span aria-hidden="true">🖍️</span> Highlight
+          </button>
+        </div>
+
         {translation ? (
           <section className="translation" aria-live="polite">
             <div>
@@ -628,9 +733,50 @@ function App({ ctx }: { ctx: ContentScriptContext }) {
           </section>
         ) : null}
 
+        {highlights.length > 0 ? (
+          <section className="highlights" aria-live="polite" aria-label="Page highlights">
+            {highlights.map((highlight) => (
+              <div key={highlight.id} className="hl-card">
+                <span
+                  className={`hl-dot hl-dot-${highlight.importance}`}
+                  aria-hidden="true"
+                />
+                <p className="hl-preview" title={highlight.text}>
+                  {highlight.preview}
+                </p>
+                <button
+                  className="button-ghost hl-jump"
+                  type="button"
+                  onClick={() =>
+                    void executeWebsiteTool("scroll_to_highlight", { id: highlight.id })
+                  }
+                  aria-label={`Jump to highlight: ${highlight.preview}`}
+                >
+                  Jump <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+            ))}
+            <button
+              className="button-ghost hl-clear"
+              type="button"
+              onClick={() =>
+                void executeWebsiteTool("clear_highlights", {}).then(() =>
+                  setHighlights([]),
+                )
+              }
+            >
+              <span aria-hidden="true">🗑️</span> Clear All
+            </button>
+          </section>
+        ) : null}
+
         {entries.length === 0 ? (
           <div className="empty">
-            <p>Ask about this page, or have Vani find and click through it. Press {shortcutLabel} any time to open Vani.</p>
+            {mode === "highlight" ? (
+              <p>Ask e.g. “What is the breaking news?” and Vani will highlight the key sentences. Press {shortcutLabel} any time to open Vani.</p>
+            ) : (
+              <p>Ask about this page, or have Vani find and click through it. Press {shortcutLabel} any time to open Vani.</p>
+            )}
           </div>
         ) : (
           <ol className="log" ref={logRef} role="list" aria-label="Conversation transcript" aria-live="polite" aria-relevant="additions text">

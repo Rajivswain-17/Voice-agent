@@ -1,6 +1,12 @@
 import { BrowserAudioInterface } from 'sarvam-conv-ai-sdk/browser';
 import { API_URL } from './config';
 import { saveVoiceSessionForNavigation, send } from './messages';
+import {
+  applyHighlights,
+  clearAllHighlights,
+  scrollToHighlight,
+  type HighlightImportance,
+} from './highlighter';
 
 type VoiceMessage = {
   type: string;
@@ -30,6 +36,7 @@ export type WebsiteContext = {
   page_links: string;
   accessibility_tree: string;
   selected_text: string;
+  mode?: "listen" | "highlight";
 };
 
 export type WebsiteSafety = {
@@ -381,6 +388,12 @@ export function describeWebsiteTool(
       }
     case 'go_back':
       return 'Went back';
+    case 'highlight_sentences':
+      return 'Highlighting the most important parts';
+    case 'clear_highlights':
+      return 'Cleared all highlights';
+    case 'scroll_to_highlight':
+      return 'Jumped to highlight';
     default:
       return null;
   }
@@ -519,6 +532,56 @@ export async function executeWebsiteTool(
     case 'go_back':
       history.back();
       return { ok: true };
+    case 'highlight_sentences': {
+      if (safety.isSensitive) return { error: safeModeMessage };
+      const raw = args.highlights ?? args.sentences ?? args.items;
+      let list: unknown = raw;
+      if (typeof raw === 'string') {
+        try {
+          list = JSON.parse(raw);
+        } catch {
+          list = [];
+        }
+      }
+      if (!Array.isArray(list)) {
+        return { error: 'Highlights must be an array of {text, importance}.' };
+      }
+      const requests = list.slice(0, 4)
+        .map((item) => {
+          const record = item as Record<string, unknown>;
+          const text = typeof record.text === 'string' ? record.text.trim().slice(0, 2000) : '';
+          const importance: HighlightImportance =
+            record.importance === 'high' || record.importance === 'medium' || record.importance === 'low'
+              ? record.importance
+              : 'medium';
+          return { text, importance };
+        })
+        .filter((item) => item.text.length > 0);
+      if (requests.length === 0) {
+        return { error: 'No highlight text provided. Ask the user to restate the question.' };
+      }
+      const items = applyHighlights(requests);
+      if (items.length === 0) {
+        return { error: 'No matching sentences were found on this page.' };
+      }
+      return {
+        ok: true,
+        count: items.length,
+        highlights: items.map(({ id, importance, preview }) => ({ id, importance, preview })),
+      };
+    }
+    case 'clear_highlights':
+      return clearAllHighlights();
+    case 'scroll_to_highlight': {
+      const id =
+        typeof args.id === 'string'
+          ? args.id
+          : typeof args.highlight_id === 'string'
+            ? args.highlight_id
+            : '';
+      if (!id) return { error: 'Highlight id is required.' };
+      return scrollToHighlight(id);
+    }
     default:
       return { error: `Website tool ${name} is not enabled`, args };
   }
@@ -574,6 +637,7 @@ export class VoiceClient {
   private resumeSessionId?: string;
   private isNavigating = false;
   private reconnectAttempt = 0;
+  private lastCloseCode?: number;
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   private pendingAcknowledgement?: {
     type: 'paused' | 'resumed';
@@ -613,6 +677,13 @@ export class VoiceClient {
   private async connect() {
     const { url, token } = socketUrl(await getSessionToken(), this.resumeSessionId);
     if (this.isClosed) return;
+    if (process.env.NODE_ENV !== 'production') {
+      try {
+        console.warn('[Vani] voice connecting', new URL(url).host);
+      } catch {
+        console.warn('[Vani] voice connecting');
+      }
+    }
     const socket = new WebSocket(url, ['bearer', token]);
     this.socket = socket;
     socket.addEventListener('message', (event) => {
@@ -654,8 +725,22 @@ export class VoiceClient {
       }
       this.callbacks.onMessage(message);
     });
-    socket.addEventListener('close', () => this.handleSocketClosed(socket));
-    socket.addEventListener('error', () => socket.close());
+    socket.addEventListener('close', (event) => {
+      if (process.env.NODE_ENV !== 'production') {
+        console.warn('[Vani] voice socket closed', {
+          code: (event as CloseEvent).code,
+          reason: (event as CloseEvent).reason,
+        });
+      }
+      this.lastCloseCode = (event as CloseEvent).code;
+      this.handleSocketClosed(socket);
+    });
+    socket.addEventListener('error', () => {
+      if (process.env.NODE_ENV !== 'production') {
+        console.warn('[Vani] voice socket error');
+      }
+      socket.close();
+    });
   }
 
   async pause() {
@@ -767,7 +852,12 @@ export class VoiceClient {
       return;
     }
     if (this.reconnectAttempt >= reconnectDelays.length) {
-      this.callbacks.onError?.('Connection lost. Press Start to begin a new session.');
+      const code = this.lastCloseCode;
+      this.callbacks.onError?.(
+        code
+          ? `Connection lost (code ${code}). Press Start to begin a new session.`
+          : 'Connection lost. Press Start to begin a new session.',
+      );
       this.finish();
       return;
     }
